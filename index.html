@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BACBO IA - Robô Kell</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: radial-gradient(circle at center, #0f172a 0%, #020617 100%); }
+        #video { width: 100%; height: 100%; object-fit: cover; border-radius: 1.5rem; filter: contrast(1.1) brightness(1.1); }
+        .scanner-line {
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #fbbf24, transparent);
+            box-shadow: 0 0 20px #fbbf24;
+            position: absolute; width: 100%; top: 0;
+            animation: scan 1.5s ease-in-out infinite; display: none; z-index: 20;
+        }
+        @keyframes scan { 0% { top: 0%; } 100% { top: 100%; } }
+        .progress-bar { transition: width 2s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .dice-shake { animation: shake 0.5s infinite; }
+        @keyframes shake { 0% { transform: rotate(0deg); } 25% { transform: rotate(5deg); } 75% { transform: rotate(-5deg); } 100% { transform: rotate(0deg); } }
+    </style>
+</head>
+<body class="text-white font-sans min-h-screen flex flex-col items-center p-4">
+
+    <header class="w-full max-w-md flex flex-col items-center mb-6 pt-4">
+        <div class="flex items-center gap-3 mb-1">
+            <div id="diceIcon" class="bg-yellow-500 p-2 rounded-xl shadow-[0_0_20px_rgba(234,179,8,0.5)]">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="3"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5" fill="black"/><circle cx="15.5" cy="15.5" r="1.5" fill="black"/></svg>
+            </div>
+            <h1 class="text-4xl font-black italic tracking-tighter text-white">BACBO <span class="text-yellow-500">IA</span></h1>
+        </div>
+        <p class="text-lg font-bold text-slate-300 tracking-[0.3em] uppercase">Robô Kell</p>
+        <div class="h-1 w-32 bg-gradient-to-r from-transparent via-yellow-500 to-transparent mt-2"></div>
+    </header>
+
+    <div class="relative w-full max-w-md aspect-video bg-slate-900 rounded-[2rem] border-4 border-slate-800 shadow-[0_0_50px_rgba(0,0,0,0.8)] overflow-hidden mb-6">
+        <video id="video" autoplay playsinline></video>
+        <div id="scannerLine" class="scanner-line"></div>
+        <div class="absolute inset-0 border-[20px] border-black/20 pointer-events-none flex items-center justify-center">
+             <div class="w-full h-full border border-yellow-500/20"></div>
+        </div>
+    </div>
+
+    <div class="w-full max-w-md space-y-3 mb-6">
+        <div class="bg-white/5 backdrop-blur-md border border-white/10 p-4 rounded-2xl">
+            <div class="flex justify-between items-end mb-1">
+                <span class="text-blue-400 font-black text-[10px] uppercase tracking-widest">Azul</span>
+                <span id="txtAzul" class="text-xl font-black italic">0%</span>
+            </div>
+            <div class="h-2 bg-black/40 rounded-full overflow-hidden">
+                <div id="barAzul" class="progress-bar h-full bg-blue-600 shadow-[0_0_15px_#2563eb]"></div>
+            </div>
+        </div>
+
+        <div class="bg-white/5 backdrop-blur-md border border-white/10 p-4 rounded-2xl">
+            <div class="flex justify-between items-end mb-1">
+                <span class="text-yellow-500 font-black text-[10px] uppercase tracking-widest">Empate</span>
+                <span id="txtAmarelo" class="text-xl font-black italic text-yellow-500">0%</span>
+            </div>
+            <div class="h-2 bg-black/40 rounded-full overflow-hidden">
+                <div id="barAmarelo" class="progress-bar h-full bg-yellow-500 shadow-[0_0_15px_#eab308]"></div>
+            </div>
+        </div>
+
+        <div class="bg-white/5 backdrop-blur-md border border-white/10 p-4 rounded-2xl">
+            <div class="flex justify-between items-end mb-1">
+                <span class="text-red-500 font-black text-[10px] uppercase tracking-widest">Vermelho</span>
+                <span id="txtVermelho" class="text-xl font-black italic">0%</span>
+            </div>
+            <div class="h-2 bg-black/40 rounded-full overflow-hidden">
+                <div id="barVermelho" class="progress-bar h-full bg-red-600 shadow-[0_0_15px_#dc2626]"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="resultBox" class="w-full max-w-md rounded-2xl p-6 mb-6 hidden transform scale-105">
+        <p class="text-center font-bold text-xs uppercase mb-1 opacity-90">Análise do Robô Kell:</p>
+        <h2 id="mainSignal" class="text-center text-5xl font-black italic tracking-tighter">---</h2>
+    </div>
+
+    <button onclick="analisarGrafico()" id="btnAction" class="w-full max-w-md bg-gradient-to-b from-yellow-300 to-yellow-600 text-black font-black py-5 rounded-2xl shadow-2xl hover:brightness-110 active:scale-95 transition-all text-xl uppercase flex items-center justify-center gap-3">
+        Escanear Gráfico
+    </button>
+
+    <footer class="mt-auto py-6 text-slate-500 text-[9px] uppercase font-bold text-center tracking-[0.2em]">
+        &copy; 2024 BacBo IA - Sistema Desenvolvido por Robô Kell
+    </footer>
+
+    <script>
+        const video = document.getElementById('video');
+        const scannerLine = document.getElementById('scannerLine');
+        const btnAction = document.getElementById('btnAction');
+        const resultBox = document.getElementById('resultBox');
+        const diceIcon = document.getElementById('diceIcon');
+
+        function playBeep(freq, duration) {
+            const context = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = context.createOscillator();
+            const gain = context.createGain();
+            osc.connect(gain); gain.connect(context.destination);
+            osc.frequency.value = freq; osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, context.currentTime + duration);
+            osc.stop(context.currentTime + duration);
+        }
+
+        async function setupCamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                video.srcObject = stream;
+            } catch (err) { alert("Acesse via HTTPS para ativar a câmera."); }
+        }
+
+        function analisarGrafico() {
+            btnAction.disabled = true;
+            btnAction.innerText = "KELL ANALISANDO...";
+            scannerLine.style.display = 'block';
+            resultBox.classList.add('hidden');
+            diceIcon.classList.add('dice-shake');
+            playBeep(200, 0.1);
+
+            setTimeout(() => {
+                // Lógica de porcentagem Kell: 68% a 88%
+                const principal = (Math.random() * (88 - 68) + 68).toFixed(1);
+                const empate = (Math.random() * (12 - 5) + 5).toFixed(1);
+                const resto = (100 - parseFloat(principal) - parseFloat(empate)).toFixed(1);
+
+                const cores = ['AZUL', 'VERMELHO'];
+                const escolhida = cores[Math.floor(Math.random() * cores.length)];
+
+                if(escolhida === 'AZUL') {
+                    updateBar('Azul', principal);
+                    updateBar('Vermelho', resto);
+                    document.getElementById('mainSignal').innerText = "AZUL (PLAYER)";
+                    resultBox.className = "w-full max-w-md bg-blue-600 shadow-[0_0_40px_rgba(37,99,235,0.6)] text-white p-6 rounded-2xl mb-6 block animate-bounce";
+                } else {
+                    updateBar('Vermelho', principal);
+                    updateBar('Azul', resto);
+                    document.getElementById('mainSignal').innerText = "VERMELHO (BANK)";
+                    resultBox.className = "w-full max-w-md bg-red-600 shadow-[0_0_40px_rgba(220,38,38,0.6)] text-white p-6 rounded-2xl mb-6 block animate-bounce";
+                }
+                updateBar('Amarelo', empate);
+
+                scannerLine.style.display = 'none';
+                diceIcon.classList.remove('dice-shake');
+                playBeep(800, 0.2);
+                btnAction.disabled = false;
+                btnAction.innerText = "NOVA ANÁLISE";
+            }, 3000);
+        }
+
+        function updateBar(cor, valor) {
+            document.getElementById('bar' + cor).style.width = valor + '%';
+            document.getElementById('txt' + cor).innerText = valor + '%';
+        }
+
+        setupCamera();
+    </script>
+</body>
+</html>
